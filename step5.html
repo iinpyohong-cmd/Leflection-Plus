@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>리플렉션 플러스 · STEP 5</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --pink:#EC5F78; --pink-l:#FEF0F2;
+  --purple:#5C5CA6; --purple-l:#EEEEF8; --violet:#783F91;
+  --coral:#EE7658; --coral-l:#FFF1EC;
+  --orange:#F39562; --orange-l:#FFF4ED;
+  --teal:#1D9E75; --teal-l:#E1F5EE;
+  --yellow:#FBC47B;
+  --bg:#FDF9F6; --surface:#fff;
+  --border:#EDE8E2; --text:#1C1917; --muted:#7C7168;
+  --shadow:0 2px 16px rgba(0,0,0,0.07);
+}
+body { font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif; background:var(--bg); color:var(--text); font-size:15px; line-height:1.7; }
+.header { background:var(--surface); border-bottom:1px solid var(--border); padding:0 24px; position:sticky; top:0; z-index:100; display:flex; align-items:center; justify-content:space-between; height:56px; }
+.header-logo { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--purple); }
+.step-ind { font-size:12px; color:var(--muted); }
+.wrap { max-width:720px; margin:0 auto; padding:24px 24px 80px; }
+.badge { display:inline-block; color:#fff; font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 14px; border-radius:99px; margin-bottom:16px; }
+.hero { text-align:center; margin-bottom:24px; }
+.hero h1 { font-size:22px; font-weight:700; margin-bottom:6px; }
+.hero h1 em { font-style:normal; color:var(--purple); }
+.hero p { font-size:13px; color:var(--muted); }
+
+/* IDP 요약 */
+.idp-banner { background:linear-gradient(135deg,var(--purple),var(--violet)); border-radius:14px; padding:14px 18px; color:#fff; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; }
+.idp-banner .left .sub { font-size:11px; opacity:.8; margin-bottom:2px; }
+.idp-banner .left .title { font-size:15px; font-weight:700; }
+.idp-banner .left .dday { font-size:11.5px; opacity:.75; margin-top:3px; }
+.idp-banner .right { font-size:22px; cursor:pointer; }
+
+/* GROW 바 */
+.grow-bar { display:flex; gap:8px; margin-bottom:20px; }
+.grow-chip { flex:1; text-align:center; border-radius:10px; padding:10px 6px; font-size:12px; font-weight:700; }
+
+/* 진행바 */
+.progress-wrap { margin-bottom:20px; }
+.progress-label { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px; }
+.progress-track { height:6px; background:var(--border); border-radius:99px; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(--purple),var(--violet)); border-radius:99px; transition:width .4s; }
+
+/* 채팅 UI */
+.chat-area { display:flex; flex-direction:column; gap:12px; margin-bottom:20px; }
+.chat-ai { display:flex; align-items:flex-start; gap:10px; }
+.chat-avatar { width:34px; height:34px; border-radius:50%; background:var(--purple); color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.bubble-ai { background:var(--surface); border-radius:0 14px 14px 14px; padding:12px 16px; font-size:13.5px; color:var(--text); line-height:1.75; box-shadow:var(--shadow); flex:1; }
+.bubble-user { background:var(--purple-l); border-radius:14px 0 14px 14px; padding:12px 16px; font-size:13.5px; color:var(--text); line-height:1.75; align-self:flex-end; max-width:80%; }
+.hint-wrap { margin-top:6px; }
+.btn-hint { font-size:12px; color:var(--purple); background:var(--purple-l); border:none; border-radius:99px; padding:4px 12px; cursor:pointer; font-family:inherit; }
+.hint-box { margin-top:8px; background:#FFFBF0; border:1px solid var(--yellow); border-radius:10px; padding:10px 14px; font-size:12.5px; color:#7A5500; line-height:1.7; display:none; }
+.hint-box.open { display:block; }
+.grow-tag { font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:99px; margin-bottom:6px; display:inline-block; }
+
+/* 입력 영역 */
+.input-area { background:var(--surface); border-radius:16px; box-shadow:var(--shadow); padding:18px 20px; }
+.input-label { font-size:12px; color:var(--muted); margin-bottom:8px; }
+textarea.answer { width:100%; font-family:inherit; font-size:13.5px; color:var(--text); background:#FAFAF8; border:1.5px solid var(--border); border-radius:12px; padding:12px 14px; outline:none; resize:none; min-height:100px; line-height:1.7; }
+textarea.answer:focus { border-color:var(--purple); background:#fff; }
+.btn-next { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; background:linear-gradient(135deg,var(--purple),var(--violet)); color:#fff; font-family:inherit; font-size:15px; font-weight:700; padding:14px; border:none; border-radius:99px; cursor:pointer; margin-top:12px; box-shadow:0 4px 16px rgba(92,92,166,.3); }
+.btn-next:disabled { opacity:.5; cursor:not-allowed; }
+
+/* 완료 화면 */
+.done-area { text-align:center; padding:40px 0; display:none; }
+.done-area .emoji { font-size:56px; margin-bottom:16px; }
+.done-area h2 { font-size:22px; font-weight:700; margin-bottom:8px; }
+.done-area p { font-size:13.5px; color:var(--muted); line-height:1.8; margin-bottom:24px; }
+.summary-card { background:var(--surface); border-radius:16px; box-shadow:var(--shadow); padding:18px 20px; text-align:left; margin-bottom:16px; }
+.summary-card .sc-label { font-size:12px; font-weight:700; color:var(--purple); margin-bottom:8px; }
+.summary-card .sc-text { font-size:13.5px; color:var(--text); line-height:1.75; }
+.btn-done { display:inline-flex; align-items:center; gap:8px; background:linear-gradient(135deg,var(--purple),var(--violet)); color:#fff; font-family:inherit; font-size:15px; font-weight:700; padding:14px 36px; border:none; border-radius:99px; cursor:pointer; }
+
+/* 플로팅 IDP 버튼 */
+.fab { position:fixed; bottom:24px; right:24px; width:52px; height:52px; border-radius:50%; background:var(--purple); color:#fff; font-size:20px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 16px rgba(92,92,166,.4); cursor:pointer; border:none; z-index:200; }
+.idp-sheet { position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-radius:20px 20px 0 0; padding:24px; box-shadow:0 -4px 24px rgba(0,0,0,.15); z-index:300; display:none; max-width:720px; margin:0 auto; }
+.idp-sheet.open { display:block; }
+.sheet-handle { width:40px; height:4px; background:var(--border); border-radius:99px; margin:0 auto 16px; }
+.sheet-label { font-size:13px; font-weight:700; color:var(--purple); margin-bottom:12px; }
+.sheet-row { font-size:13px; color:var(--text); line-height:1.8; margin-bottom:6px; }
+.sheet-row strong { color:var(--muted); font-weight:600; margin-right:6px; }
+.btn-close { width:100%; padding:12px; border-radius:99px; border:1.5px solid var(--border); background:#fff; font-family:inherit; font-size:13.5px; cursor:pointer; margin-top:14px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">
+    <div style="display:flex;gap:3px;">
+      <div style="width:7px;height:7px;border-radius:50%;background:var(--pink)"></div>
+      <div style="width:7px;height:7px;border-radius:50%;background:var(--purple)"></div>
+      <div style="width:7px;height:7px;border-radius:50%;background:var(--orange)"></div>
+    </div>
+    리플렉션 플러스
+    <span style="font-size:10px;background:var(--pink);color:#fff;border-radius:99px;padding:1px 7px;">+</span>
+  </div>
+  <div class="step-ind">STEP 5</div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="badge" style="background:linear-gradient(135deg,var(--purple),var(--violet))">STEP 5 · AI 코칭 체크인</div>
+    <h1>중간 성찰<br><em>체크인</em></h1>
+    <p>AI와 함께 지난 실천을 돌아보고 남은 기간 의지를 다져봐요</p>
+  </div>
+
+  <!-- IDP 요약 배너 -->
+  <div class="idp-banner">
+    <div class="left">
+      <div class="sub">나의 개발 계획</div>
+      <div class="title">의사결정 · 1:1 리더십 코칭</div>
+      <div class="dday">3개월 · D-45일 남음</div>
+    </div>
+    <div class="right" onclick="toggleSheet()">📋</div>
+  </div>
+
+  <!-- GROW 바 -->
+  <div class="grow-bar">
+    <div class="grow-chip" id="gc-G" style="background:var(--teal-l);color:#0F6E56;">G<br><small>Goal</small></div>
+    <div class="grow-chip" id="gc-R" style="background:var(--purple-l);color:var(--purple);">R<br><small>Reality</small></div>
+    <div class="grow-chip" id="gc-O" style="background:var(--orange-l);color:#a04010;">O<br><small>Options</small></div>
+    <div class="grow-chip" id="gc-W" style="background:var(--pink-l);color:#a03050;">W<br><small>Will</small></div>
+  </div>
+
+  <!-- 진행바 -->
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span id="prog-label">1 / 8</span>
+      <span id="prog-pct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- 채팅 영역 -->
+  <div class="chat-area" id="chat-area"></div>
+
+  <!-- 입력 -->
+  <div class="input-area" id="input-area">
+    <div class="input-label">자유롭게 답해주세요</div>
+    <textarea class="answer" id="answer-input" placeholder="답변을 입력해주세요..." oninput="checkNext()"></textarea>
+    <button class="btn-next" id="btn-next" onclick="submitAnswer()" disabled>다음 →</button>
+  </div>
+
+  <!-- 완료 화면 -->
+  <div class="done-area" id="done-area">
+    <div class="emoji">🎉</div>
+    <h2>체크인 완료!</h2>
+    <p>오늘의 성찰이 저장되었어요.<br>남은 기간도 함께 응원할게요!</p>
+    <div class="summary-card">
+      <div class="sc-label">💬 AI 코칭 요약</div>
+      <div class="sc-text" id="ai-summary">실천 과정의 어려움을 인식하고, 구체적인 다음 행동을 정했어요. 이번 주 한 가지 실천으로 모멘텀을 이어가보세요!</div>
+    </div>
+    <button class="btn-done" onclick="alert('결과가 저장되었습니다!')">결과 저장 & 종료</button>
+  </div>
+</div>
+
+<!-- 플로팅 버튼 -->
+<button class="fab" onclick="toggleSheet()">📋</button>
+
+<!-- IDP 슬라이드업 -->
+<div class="idp-sheet" id="idp-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-label">📋 나의 개발계획</div>
+  <div class="sheet-row"><strong>주제:</strong> 의사결정 · 1:1 리더십 코칭</div>
+  <div class="sheet-row"><strong>목표:</strong> 의사결정 순간의 망설임 패턴을 파악하고, 3개월 내 주요 결정을 스스로 내리는 빈도를 높인다</div>
+  <div class="sheet-row"><strong>실천:</strong> 월 2회 코치와 1:1 세션 / 매주 저널링 (5분)</div>
+  <div class="sheet-row"><strong>기간:</strong> 3개월</div>
+  <div class="sheet-row"><strong>다짐:</strong> 매주 월요일 의사결정 저널링을 반드시 실천하겠습니다</div>
+  <button class="btn-close" onclick="toggleSheet()">닫기</button>
+</div>
+
+<script>
+const GROW_COLOR = {
+  G: { bg:"var(--teal-l)", tc:"#0F6E56", label:"Goal" },
+  R: { bg:"var(--purple-l)", tc:"var(--purple)", label:"Reality" },
+  O: { bg:"var(--orange-l)", tc:"#a04010", label:"Options" },
+  W: { bg:"var(--pink-l)", tc:"#a03050", label:"Will" },
+};
+
+const QUESTIONS = [
+  { grow:"G", q:"3개월 전 세운 목표를 다시 보셨나요? 지금 읽어보니 어떤 느낌인가요?",
+    hint:"📌 목표: 의사결정 순간의 망설임 패턴을 파악하고, 주요 결정을 스스로 내리는 빈도를 높인다" },
+  { grow:"R", q:"실제로 실천해본 것들이 있다면 어떤 것들이었나요?",
+    hint:"📋 실천방법: ① 월 2회 코치와 1:1 세션 ② 매주 저널링 ③ 팀 회의에서 결정 기준 공유" },
+  { grow:"R", q:"실천 과정에서 어떤 어려움이 있었나요?",
+    hint:"📋 실천방법: ① 월 2회 코치와 1:1 세션 ② 매주 저널링 ③ 팀 회의에서 결정 기준 공유" },
+  { grow:"R", q:"주변(팀원, 상사)의 반응에서 변화를 느낀 순간이 있었나요?",
+    hint:"📌 목표: 의사결정 순간의 망설임 패턴을 파악하고, 주요 결정을 스스로 내리는 빈도를 높인다" },
+  { grow:"O", q:"잘 안 됐던 부분, 이유가 뭐라고 생각하세요?",
+    hint:"📋 실천방법: ① 월 2회 코치와 1:1 세션 ② 매주 저널링 ③ 팀 회의에서 결정 기준 공유" },
+  { grow:"O", q:"남은 기간 더 해볼 수 있는 방법이 있다면 무엇일까요?",
+    hint:"📋 실천방법: ① 월 2회 코치와 1:1 세션 ② 매주 저널링 ③ 팀 회의에서 결정 기준 공유" },
+  { grow:"W", q:"이번 주 딱 한 가지만 실천한다면 무엇을 하시겠어요?",
+    hint:"💬 다짐: 매주 월요일 의사결정 저널링을 반드시 실천하겠습니다" },
+  { grow:"W", q:"이 과정을 마치고 나면 어떤 리더가 되어있길 바라시나요?",
+    hint:"📌 목표: 의사결정 순간의 망설임 패턴을 파악하고, 주요 결정을 스스로 내리는 빈도를 높인다" },
+];
+
+let current = 0;
+let answers = [];
+let hintOpen = false;
+
+function updateProgress() {
+  const pct = Math.round(current/QUESTIONS.length*100);
+  document.getElementById('prog-label').textContent = `${current+1} / ${QUESTIONS.length}`;
+  document.getElementById('prog-pct').textContent = pct+'%';
+  document.getElementById('prog-fill').style.width = pct+'%';
+
+  // GROW 바 하이라이트
+  const g = QUESTIONS[current]?.grow;
+  Object.keys(GROW_COLOR).forEach(k => {
+    const el = document.getElementById('gc-'+k);
+    if (k === g) {
+      el.style.fontWeight = '800';
+      el.style.boxShadow = '0 2px 8px rgba(0,0,0,.15)';
+    } else {
+      el.style.fontWeight = '700';
+      el.style.boxShadow = 'none';
+      el.style.opacity = '.6';
+    }
+  });
+}
+
+function addAIBubble(q) {
+  const area = document.getElementById('chat-area');
+  const wrap = document.createElement('div');
+  wrap.className = 'chat-ai';
+  const gc = GROW_COLOR[q.grow];
+  wrap.innerHTML = `
+    <div class="chat-avatar">AI</div>
+    <div style="flex:1;">
+      <span class="grow-tag" style="background:${gc.bg};color:${gc.tc};">${q.grow} · ${gc.label}</span>
+      <div class="bubble-ai">${q.q}</div>
+      <div class="hint-wrap">
+        <button class="btn-hint" onclick="toggleHint(this)">💡 개발계획 참고하기</button>
+        <div class="hint-box">${q.hint}</div>
+      </div>
+    </div>`;
+  area.appendChild(wrap);
+  setTimeout(()=>wrap.scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+
+function addUserBubble(text) {
+  const area = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = 'bubble-user';
+  div.textContent = text;
+  area.appendChild(div);
+}
+
+function toggleHint(btn) {
+  const box = btn.nextElementSibling;
+  box.classList.toggle('open');
+}
+
+function checkNext() {
+  const val = document.getElementById('answer-input').value.trim();
+  document.getElementById('btn-next').disabled = !val;
+}
+
+function submitAnswer() {
+  const val = document.getElementById('answer-input').value.trim();
+  if (!val) return;
+  answers.push(val);
+  addUserBubble(val);
+  document.getElementById('answer-input').value = '';
+  document.getElementById('btn-next').disabled = true;
+  current++;
+
+  if (current < QUESTIONS.length) {
+    updateProgress();
+    addAIBubble(QUESTIONS[current]);
+  } else {
+    // 완료
+    document.getElementById('input-area').style.display = 'none';
+    document.getElementById('done-area').style.display = 'block';
+    document.querySelector('.fab').style.display = 'none';
+    document.getElementById('prog-label').textContent = `${QUESTIONS.length} / ${QUESTIONS.length}`;
+    document.getElementById('prog-pct').textContent = '100%';
+    document.getElementById('prog-fill').style.width = '100%';
+    setTimeout(()=>document.getElementById('done-area').scrollIntoView({behavior:'smooth',block:'start'}),200);
+  }
+}
+
+function toggleSheet() {
+  document.getElementById('idp-sheet').classList.toggle('open');
+}
+
+// 초기화
+updateProgress();
+addAIBubble(QUESTIONS[0]);
+</script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>리플렉션 플러스 · STEP 2</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --pink:#EC5F78; --pink-l:#FEF0F2;
+  --purple:#5C5CA6; --purple-l:#EEEEF8; --violet:#783F91;
+  --coral:#EE7658; --orange:#F39562;
+  --teal:#1D9E75; --teal-l:#E1F5EE;
+  --yellow:#FBC47B; --yellow-l:#FFFBF0;
+  --bg:#FDF9F6; --surface:#fff;
+  --border:#EDE8E2; --text:#1C1917; --muted:#7C7168;
+  --shadow:0 2px 16px rgba(0,0,0,0.07);
+}
+body { font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif; background:var(--bg); color:var(--text); font-size:15px; line-height:1.7; }
+.header { background:var(--surface); border-bottom:1px solid var(--border); padding:0 24px; position:sticky; top:0; z-index:100; display:flex; align-items:center; justify-content:space-between; height:56px; }
+.header-logo { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--purple); }
+.step-ind { font-size:12px; color:var(--muted); }
+.wrap { max-width:640px; margin:0 auto; padding:0 20px 60px; }
+.hero { text-align:center; padding:32px 0 8px; }
+.badge { display:inline-block; background:linear-gradient(135deg,var(--purple),var(--violet)); color:#fff; font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 14px; border-radius:99px; margin-bottom:14px; }
+.hero h2 { font-size:22px; font-weight:700; margin-bottom:8px; }
+.hero h2 em { font-style:normal; color:var(--purple); }
+.hero p { font-size:13px; color:var(--muted); }
+.pdots { display:flex; gap:6px; justify-content:center; margin-bottom:22px; }
+.pdot { width:28px; height:4px; border-radius:99px; background:var(--border); transition:background .3s; }
+.pdot.lit { background:var(--purple); }
+.loading-card { background:var(--surface); border-radius:20px; box-shadow:var(--shadow); padding:48px 32px; text-align:center; margin:24px 0; }
+.spinner { width:40px; height:40px; border:3px solid var(--border); border-top-color:var(--purple); border-radius:50%; animation:spin .9s linear infinite; margin:0 auto 18px; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.ls { font-size:13px; color:var(--muted); opacity:.4; display:flex; align-items:center; gap:8px; justify-content:center; transition:opacity .4s; margin-bottom:8px; }
+.ls.active { opacity:1; color:var(--purple); font-weight:500; }
+.ls.done { opacity:.7; color:var(--text); }
+.result-card { background:var(--surface); border-radius:18px; box-shadow:var(--shadow); overflow:hidden; margin-bottom:16px; display:none; }
+.result-card.revealed { display:block; animation:fadeUp .5s ease; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+.rc-header { padding:16px 22px 13px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+.rc-header h3 { font-size:14.5px; font-weight:700; }
+.rc-sub { font-size:11.5px; color:var(--muted); margin-top:1px; }
+.rc-body { padding:18px 22px; font-size:13.5px; line-height:1.8; white-space:pre-line; }
+.btn-ack { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; background:#FAFAF8; border:1.5px solid var(--border); color:var(--text); font-family:inherit; font-size:13.5px; font-weight:600; padding:12px; border-radius:99px; cursor:pointer; margin:0 0 16px; }
+.btn-ack.acked { background:var(--teal); border-color:var(--teal); color:#fff; pointer-events:none; }
+.save-area { text-align:center; padding:20px; background:#FAFAF8; border:1px dashed var(--border); border-radius:16px; display:none; }
+.btn-next { display:inline-flex; align-items:center; gap:10px; background:linear-gradient(135deg,var(--purple),var(--violet)); color:#fff; font-family:inherit; font-size:15px; font-weight:700; padding:15px 38px; border:none; border-radius:99px; cursor:pointer; }
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="header-logo">
+    <div style="display:flex;gap:3px;">
+      <div style="width:7px;height:7px;border-radius:50%;background:var(--pink)"></div>
+      <div style="width:7px;height:7px;border-radius:50%;background:var(--purple)"></div>
+      <div style="width:7px;height:7px;border-radius:50%;background:var(--orange)"></div>
+    </div>
+    리플렉션 플러스
+    <span style="font-size:10px;background:var(--pink);color:#fff;border-radius:99px;padding:1px 7px;">+</span>
+  </div>
+  <div class="step-ind">STEP 2 / 3</div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="badge">STEP 2 · AI 분석 결과</div>
+    <h2><em>나의 리더십</em>을<br>새롭게 바라보기</h2>
+    <p>입력하신 내용을 바탕으로 분석한 결과입니다</p>
+  </div>
+  <div class="pdots" id="pdots"></div>
+  <div id="loading-card" class="loading-card">
+    <div class="spinner"></div>
+    <p style="font-size:14px;color:var(--muted);font-weight:500;">분석하는 중입니다...</p>
+    <div style="margin-top:20px;">
+      <div class="ls" id="ls0">📋 다면진단 데이터 읽는 중</div>
+      <div class="ls" id="ls1">🔍 강점·약점 교차 분석 중</div>
+      <div class="ls" id="ls2">💡 숨은 강점 패턴 도출 중</div>
+      <div class="ls" id="ls3">🎯 핵심 개발과제 우선순위화 중</div>
+      <div class="ls" id="ls4">✨ 성장 전략 메시지 생성 중</div>
+    </div>
+  </div>
+  <div id="cards"></div>
+  <div class="save-area" id="save-area">
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">분석 결과를 바탕으로 나에게 맞는 성장 프로그램을 선택해보세요</p>
+    <button class="btn-next" onclick="alert('STEP 3으로 이동합니다!')">STEP 3 · 솔루션 선택하기 →</button>
+  </div>
+</div>
+
+<script>
+const CARDS = [
+  { id:"strength", icon:"✅", title:"확인된 강점", sub:"다면진단 · 상사 피드백 · 본인 인식이 교차하는 강점", bc:"#5DCAA5", bg:"#E1F5EE", tc:"#0F6E56",
+    text:"비전제시 및 전략추진 역량은 다면진단 점수 상위, 강점 키워드, 본인 인식이 모두 일치합니다. 팀의 방향을 설계하는 능력은 이미 안정적인 기반으로 보입니다.\n\n꼼꼼함/디테일함이 강점 키워드 1위로 선택되었고, 본인의 강점 발휘 사례와도 정확히 일치합니다." },
+  { id:"hidden", icon:"💡", title:"발견된 숨은 강점", sub:"본인은 약점으로 느끼지만 주변은 강점으로 보는 영역", bc:"#FBC47B", bg:"#FFFBF0", tc:"#8B6200",
+    text:"권한위임에 대해 본인은 약점으로 느끼고 있지만, CoC 주도·능동성/권한 위임 항목은 직책자 평균보다 높게 나타났습니다. 스스로 생각하는 것보다 이미 위임을 잘하고 있을 가능성이 있어요." },
+  { id:"develop", icon:"🎯", title:"핵심 개발과제 Top 3", sub:"우선 다뤄볼 만한 영역이에요", bc:"#EC5F78", bg:"#FEF0F2", tc:"#a03050",
+    text:"1순위. 의사결정 — 역량 점수 중 가장 낮고, 본인도 인식하고 있습니다.\n\n2순위. 인정 및 격려 — 사람관리 영역에서 상대적으로 낮은 점수이며, 상사 피드백에서도 언급되었습니다.\n\n3순위. 협업 회피 — 약점 키워드와 주관식 의견이 같은 방향을 가리키고 있습니다." },
+  { id:"strategy", icon:"🚀", title:"강점으로 약점을 보완하는 전략", sub:"강점 × 개발과제 교차 — 나만의 성장 방향", bc:"#5C5CA6", bg:"#EEEEF8", tc:"#5C5CA6",
+    text:"전략적 사고 강점을 활용해, 의사결정이 필요한 순간에 '이 결정이 팀의 방향과 어떻게 연결되는지'를 먼저 정리해보는 루틴을 만들어보세요." },
+  { id:"reflection", icon:"🪞", title:"성찰 질문", sub:"지금 나에게 가장 필요한 질문 하나", bc:"#F39562", bg:"#FFF4ED", tc:"#a04010",
+    text:"의사결정을 미루게 되는 순간, 그 뒤에 있는 감정은 무엇인가요?" },
+];
+
+let revealed = 0;
+
+function renderDots(lit) {
+  document.getElementById('pdots').innerHTML = CARDS.map((_,i)=>`<div class="pdot ${i<lit?'lit':''}"></div>`).join('');
+}
+
+function renderCards() {
+  const c = document.getElementById('cards');
+  c.innerHTML = '';
+  CARDS.forEach((card,i) => {
+    const d = document.createElement('div');
+    d.className = 'result-card';
+    d.id = 'card-'+i;
+    d.innerHTML = `
+      <div class="rc-header" style="border-left:4px solid ${card.bc};background:linear-gradient(to right,${card.bg},#fff);">
+        <span style="font-size:21px;">${card.icon}</span>
+        <div><h3 style="color:${card.tc};">${card.title}</h3><div class="rc-sub">${card.sub}</div></div>
+      </div>
+      <div class="rc-body">${card.text}</div>
+      <div style="padding:4px 22px 20px;">
+        <button class="btn-ack" id="ack-${i}" onclick="ackCard(${i})">○ 확인했어요</button>
+      </div>`;
+    c.appendChild(d);
+  });
+}
+
+function revealCard(i) {
+  const card = document.getElementById('card-'+i);
+  card.classList.add('revealed');
+  setTimeout(()=>card.scrollIntoView({behavior:'smooth',block:'center'}),100);
+  revealed = i+1;
+  renderDots(revealed);
+}
+
+function ackCard(i) {
+  const btn = document.getElementById('ack-'+i);
+  btn.classList.add('acked');
+  btn.textContent = '✓ 확인했어요';
+  if (i+1 < CARDS.length) setTimeout(()=>revealCard(i+1),200);
+  else {
+    document.getElementById('save-area').style.display='block';
+    setTimeout(()=>document.getElementById('save-area').scrollIntoView({behavior:'smooth',block:'center'}),300);
+  }
+}
+
+async function runLoading() {
+  for (let i=0;i<5;i++) {
+    const el = document.getElementById('ls'+i);
+    el.classList.add('active');
+    await new Promise(r=>setTimeout(r,550));
+    el.classList.remove('active');
+    el.classList.add('done');
+    el.textContent = '✓ ' + el.textContent;
+  }
+  await new Promise(r=>setTimeout(r,300));
+  document.getElementById('loading-card').style.display='none';
+  renderDots(1);
+  revealCard(0);
+}
+
+renderCards();
+runLoading();
+</script>
+</body>
+</html>

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>리플렉션 플러스 · STEP 1</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --pink:#EC5F78; --pink-l:#FEF0F2;
+  --purple:#5C5CA6; --purple-l:#EEEEF8; --violet:#783F91;
+  --coral:#EE7658; --coral-l:#FFF1EC;
+  --orange:#F39562; --orange-l:#FFF4ED;
+  --teal:#1D9E75; --teal-l:#E1F5EE;
+  --yellow:#FBC47B; --yellow-l:#FFFBF0;
+  --red:#E42313;
+  --bg:#FDF9F6; --surface:#fff;
+  --border:#EDE8E2; --text:#1C1917; --muted:#7C7168;
+  --shadow:0 2px 16px rgba(0,0,0,0.07);
+}
+body { font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif; background:var(--bg); color:var(--text); font-size:15px; line-height:1.7; }
+
+/* 헤더 */
+.header { background:var(--surface); border-bottom:1px solid var(--border); padding:0 24px; position:sticky; top:0; z-index:100; display:flex; align-items:center; justify-content:space-between; height:56px; }
+.header-logo { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--purple); }
+.header-logo .dots { display:flex; gap:3px; }
+.header-logo .dot { width:7px; height:7px; border-radius:50%; }
+.step-ind { font-size:12px; color:var(--muted); }
+
+/* 본문 */
+.wrap { max-width:640px; margin:0 auto; padding:0 20px 120px; }
+
+/* 히어로 */
+.hero { text-align:center; padding:32px 0 8px; }
+.badge { display:inline-block; background:linear-gradient(135deg,var(--pink),var(--violet)); color:#fff; font-size:11px; font-weight:700; letter-spacing:1px; padding:4px 14px; border-radius:99px; margin-bottom:14px; }
+.hero h1 { font-size:22px; font-weight:700; line-height:1.4; margin-bottom:8px; }
+.hero h1 em { font-style:normal; color:var(--pink); }
+.hero p { font-size:13.5px; color:var(--muted); }
+
+/* 블록 구분선 */
+.block-label { display:flex; align-items:center; gap:10px; margin:24px 0 12px; }
+.block-label span { font-size:13px; font-weight:700; color:var(--muted); }
+.block-label .line { flex:1; height:1px; background:var(--border); }
+
+/* 완료 카드 */
+.done-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px 16px; margin-bottom:8px; display:flex; align-items:center; gap:10px; }
+.done-check { width:20px; height:20px; border-radius:50%; background:var(--teal); color:#fff; font-size:11px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.done-label { font-size:11px; color:var(--muted); margin-bottom:2px; }
+.done-value { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* 질문 카드 */
+.q-card { background:var(--surface); border-radius:18px; box-shadow:var(--shadow); padding:22px 20px; margin-bottom:16px; }
+.q-title { font-size:15px; font-weight:700; margin-bottom:6px; }
+.q-hint { font-size:12.5px; color:var(--muted); margin-bottom:14px; }
+.q-required { font-size:11px; color:var(--pink); font-weight:700; margin-bottom:6px; }
+
+/* 역량 선택 그리드 */
+.comp-section { margin-bottom:14px; }
+.comp-section-label { font-size:12px; font-weight:700; margin-bottom:8px; }
+.comp-section-label.strength { color:var(--teal); }
+.comp-section-label.develop { color:var(--pink); }
+.comp-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+select { width:100%; font-family:inherit; font-size:13.5px; color:var(--text); background:var(--bg); border:1.5px solid var(--border); border-radius:12px; padding:10px 14px; outline:none; cursor:pointer; }
+select:focus { border-color:var(--coral); }
+
+/* 키워드 */
+.kw-grid { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+.kw-chip { padding:6px 14px; border-radius:99px; font-size:13px; font-weight:500; cursor:pointer; border:1.5px solid var(--border); background:var(--bg); transition:all .15s; }
+.kw-chip.strength-sel { background:var(--teal-l); border-color:var(--teal); color:#0F6E56; font-weight:700; }
+.kw-chip.weak-sel { background:var(--pink-l); border-color:var(--pink); color:#a03050; font-weight:700; }
+.kw-chip:hover { border-color:var(--coral); }
+.kw-max-hint { font-size:11.5px; color:var(--muted); margin-top:4px; }
+
+/* 디레일러 */
+.derail-hint { font-size:12.5px; color:var(--muted); margin-top:8px; line-height:1.6; }
+
+/* 텍스트에어리어 */
+textarea { width:100%; font-family:inherit; font-size:13.5px; color:var(--text); background:var(--bg); border:1.5px solid var(--border); border-radius:12px; padding:12px 14px; outline:none; resize:none; min-height:90px; line-height:1.7; }
+textarea:focus { border-color:var(--coral); box-shadow:0 0 0 3px rgba(238,118,88,.1); background:#fff; }
+
+/* 버튼 */
+.btn-next { width:100%; display:flex; align-items:center; justify-content:center; gap:10px; background:linear-gradient(135deg,var(--coral),var(--pink)); color:#fff; font-family:inherit; font-size:15px; font-weight:700; padding:14px; border:none; border-radius:99px; cursor:pointer; margin-top:14px; }
+.btn-next:disabled { opacity:.5; cursor:not-allowed; }
+.btn-skip { width:100%; background:none; border:none; font-family:inherit; font-size:13px; color:var(--muted); padding:8px; cursor:pointer; margin-top:4px; }
+
+/* 하단 진행바 */
+.progress-bar { position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border); padding:12px 20px; z-index:90; }
+.progress-inner { max-width:640px; margin:0 auto; display:flex; align-items:center; gap:12px; }
+.progress-text { font-size:11.5px; color:var(--muted); white-space:nowrap; }
+.progress-track { flex:1; height:6px; background:var(--border); border-radius:99px; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(--pink),var(--purple)); border-radius:99px; transition:width .4s ease; }
+
+/* 토스트 */
+.toast { position:fixed; bottom:70px; left:50%; transform:translateX(-50%); background:var(--text); color:#fff; font-size:13.5px; padding:11px 22px; border-radius:99px; z-index:999; white-space:nowrap; display:none; }
+.toast.show { display:block; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">
+    <div class="dots">
+      <div class="dot" style="background:var(--pink)"></div>
+      <div class="dot" style="background:var(--purple)"></div>
+      <div class="dot" style="background:var(--orange)"></div>
+    </div>
+    리플렉션 플러스
+    <span style="font-size:10px;background:var(--pink);color:#fff;border-radius:99px;padding:1px 7px;">+</span>
+  </div>
+  <div class="step-ind">STEP 1 / 3</div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="badge">STEP 1 · 진단 입력</div>
+    <h1>레포트 속에서<br><em>나를 발견</em>하는 시간</h1>
+    <p>한 번에 하나씩, 편하게 답해주세요</p>
+  </div>
+
+  <div id="done-list"></div>
+  <div id="active-card"></div>
+</div>
+
+<div class="progress-bar">
+  <div class="progress-inner">
+    <div class="progress-text">필수 <strong id="prog-num" style="color:var(--purple)">0/6</strong></div>
+    <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const C = {
+  pink:"#EC5F78", pinkL:"#FEF0F2",
+  purple:"#5C5CA6", purpleL:"#EEEEF8", violet:"#783F91",
+  coral:"#EE7658", coralL:"#FFF1EC",
+  orange:"#F39562", orangeL:"#FFF4ED",
+  teal:"#1D9E75", tealL:"#E1F5EE",
+  yellow:"#FBC47B", yellowL:"#FFFBF0",
+  red:"#E42313",
+  bg:"#FDF9F6", surface:"#fff",
+  border:"#EDE8E2", text:"#1C1917", muted:"#7C7168"
+};
+
+const COMP_OPTIONS = ["비전제시 및 전략추진","변화대응","혁신추구","의사결정","문제해결","후배육성","권한위임","인정 및 격려","의사소통","협력"];
+const COMP_GROUPS = { "성과관리 리더십": COMP_OPTIONS.slice(0,5), "사람관리 리더십": COMP_OPTIONS.slice(5) };
+const STRENGTH_KWS = ["꼼꼼함/디테일함","높은 업무 전문성/풍부한 경험","공정함/원칙준수","배려와 존중","전략적 사고/방향 제시","창의성/변화주도/혁신마인드","긍정적 에너지","빠른 실행력","책임감","경청과 소통","유연한 사고","신뢰감","성장 지향","솔선수범","위기 대응력"];
+const WEAK_KWS = ["지나친 완벽주의","협업 회피/사일로/이기주의","즉흥적 의사결정","소통 부족","권한위임 부족","변화 저항","우유부단함","과도한 업무개입","감정 기복","일방적 지시","피드백 부족","우선순위 설정 어려움","갈등 회피","과도한 업무량 배분","내심불가"];
+const COC_OPTIONS = ["구성원 육성","장기적 관점/미래지향","다름 인정","수평적 소통","주도·능동성/권한 위임","된다는 생각/도전기회","협업"];
+const DERAIL_OPTIONS = ["무책임·방관","불평불만","이기주의·보신주의","권위주의","편애·편가르기","상사 바라기"];
+
+const BLOCK_INFO = {
+  A: "📋 다면진단 레포트",
+  B: "🗣️ 상사의 피드백",
+  C: "🌱 강점 · 리더상"
+};
+
+const QUESTIONS = [
+  { id:"comp_all", type:"comp-quad", required:true, blockId:"A",
+    title:"나의 강·약점 역량이 성찰의 출발점이에요. 보고서에서 가장 높은 역량과 낮은 역량을 찾아 입력해보세요",
+    hint:"💡 보고서 11페이지를 참고하세요" },
+  { id:"strength_kw", type:"keyword", kwClass:"strength", max:3, required:true, blockId:"A",
+    title:"응답자들이 선택한 나의 강점 키워드예요. 보고서에서 확인 후 선택해주세요",
+    hint:"💡 보고서 14페이지를 참고하세요" },
+  { id:"weak_kw", type:"keyword", kwClass:"weak", max:3, required:true, blockId:"A",
+    title:"응답자들이 선택한 나의 약점 키워드예요. 보고서에서 확인 후 선택해주세요",
+    hint:"💡 보고서 14페이지를 참고하세요" },
+  { id:"derail", type:"derail", required:true, blockId:"A",
+    title:"문제행동 및 윤리의식 항목 중 가장 높게 나온 항목을 선택해주세요",
+    hint:"💡 보고서 12페이지를 참고하세요" },
+  { id:"coc_low", type:"coc", required:true, blockId:"A",
+    title:"CoC 행동약속 중 가장 낮게 평가받은 항목을 선택해주세요",
+    hint:"💡 보고서 10페이지를 참고하세요" },
+  { id:"boss_improve", type:"textarea", required:true, blockId:"B",
+    title:"상사로부터 반복적으로 들은 개선 요청이나 지적이 있다면 적어주세요",
+    hint:"💡 여러 번 들었던 말일수록 중요한 신호예요",
+    ph:"예: 좀 더 명확하게 지시를 내려줬으면 해" },
+  { id:"gallup", type:"textarea", required:false, blockId:"C",
+    title:"갤럽 StrengthsFinder Top 5를 적어주세요",
+    hint:"💡 결과가 없다면 리더로서 스스로 생각하는 강점을 적어주세요",
+    ph:"예: 전략, 개발, 관계 / 또는: 사람을 성장시키는 것, 방향 제시" },
+  { id:"ideal_leader", type:"textarea", required:true, blockId:"C",
+    title:"내가 추구하는 이상적인 리더상은 무엇인가요?",
+    hint:"💡 3년 후 팀원들이 나를 어떤 리더로 기억해주길 바라는지도 함께 생각해보세요",
+    ph:"예: 방향을 잃지 않게 해주는 리더 / 구성원이 성장했다고 느끼게 해주는 리더" },
+];
+
+let currentIdx = 0;
+let answers = {};
+let done = [];
+
+const totalRequired = QUESTIONS.filter(q=>q.required).length;
+
+function updateProgress() {
+  const completed = QUESTIONS.filter(q=>q.required && answers[q.id] !== undefined).length;
+  const pct = Math.round(completed/totalRequired*100);
+  document.getElementById('prog-num').textContent = `${completed}/${totalRequired}`;
+  document.getElementById('prog-fill').style.width = pct+'%';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+function getSummary(q) {
+  if (q.type==='comp-quad') return `강점: ${answers.high1_name||''}·${answers.high2_name||''} / 개발: ${answers.low1_name||''}·${answers.low2_name||''}`;
+  if (q.type==='keyword') return answers[q.id+'_arr']?.join(', ') || '';
+  if (q.type==='derail') return answers.derail_type || '';
+  if (q.type==='coc') return answers.coc_low || '';
+  return answers[q.id] || '';
+}
+
+function renderDone() {
+  const container = document.getElementById('done-list');
+  container.innerHTML = '';
+  let lastBlock = null;
+  done.forEach(id => {
+    const q = QUESTIONS.find(x=>x.id===id);
+    if (!q) return;
+    if (q.blockId !== lastBlock) {
+      lastBlock = q.blockId;
+      const bl = document.createElement('div');
+      bl.className = 'block-label';
+      bl.innerHTML = `<span>${BLOCK_INFO[q.blockId]}</span><div class="line"></div>`;
+      container.appendChild(bl);
+    }
+    const card = document.createElement('div');
+    card.className = 'done-card';
+    card.innerHTML = `
+      <div class="done-check">✓</div>
+      <div style="flex:1;min-width:0;">
+        <div class="done-label">${q.title.substring(0,30)}...</div>
+        <div class="done-value">${getSummary(q) || '입력 완료'}</div>
+      </div>`;
+    container.appendChild(card);
+  });
+}
+
+function renderActive() {
+  const container = document.getElementById('active-card');
+  container.innerHTML = '';
+  if (currentIdx >= QUESTIONS.length) {
+    container.innerHTML = `
+      <div style="text-align:center;padding:32px 0;">
+        <div style="font-size:36px;margin-bottom:12px;">✨</div>
+        <h2 style="font-size:19px;font-weight:700;margin-bottom:8px;">여기까지 정리됐어요</h2>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:22px;">이제 AI가 분석을 시작합니다.</p>
+        <button onclick="goNext()" style="display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--pink),var(--violet));color:#fff;font-family:inherit;font-size:16px;font-weight:700;padding:15px 38px;border:none;border-radius:99px;cursor:pointer;">
+          분석 시작하기 →
+        </button>
+      </div>`;
+    return;
+  }
+
+  const q = QUESTIONS[currentIdx];
+
+  // 블록 구분선
+  const prevQ = currentIdx > 0 ? QUESTIONS[currentIdx-1] : null;
+  if (!prevQ || prevQ.blockId !== q.blockId) {
+    const isNewBlock = !done.some(id => QUESTIONS.find(x=>x.id===id)?.blockId === q.blockId);
+    if (isNewBlock) {
+      const bl = document.createElement('div');
+      bl.className = 'block-label';
+      bl.innerHTML = `<span>${BLOCK_INFO[q.blockId]}</span><div class="line"></div>`;
+      container.appendChild(bl);
+    }
+  }
+
+  const card = document.createElement('div');
+  card.className = 'q-card';
+  card.innerHTML = `
+    ${q.required ? '<div class="q-required">★ 필수</div>' : '<div class="q-required" style="color:var(--muted)">선택 항목</div>'}
+    <div class="q-title">${q.title}</div>
+    <div class="q-hint">${q.hint||''}</div>
+    <div id="q-input"></div>
+    <button class="btn-next" id="btn-next" onclick="submitCurrent()" disabled>다음 →</button>
+    ${!q.required ? '<button class="btn-skip" onclick="skipCurrent()">건너뛰기</button>' : ''}
+  `;
+  container.appendChild(card);
+
+  renderInput(q);
+}
+
+function renderInput(q) {
+  const wrap = document.getElementById('q-input');
+  const btn = document.getElementById('btn-next');
+
+  if (q.type === 'comp-quad') {
+    wrap.innerHTML = `
+      <div class="comp-section">
+        <div class="comp-section-label strength">✅ 가장 높은 점수를 받은 역량 2가지</div>
+        <div class="comp-grid">
+          ${['high1_name','high2_name'].map((fid,i)=>`
+            <select id="${fid}" onchange="updateComp()">
+              <option value="" disabled selected>역량 ${i+1}</option>
+              ${Object.entries(COMP_GROUPS).map(([g,opts])=>`<optgroup label="${g}">${opts.map(o=>`<option value="${o}">${o}</option>`).join('')}</optgroup>`).join('')}
+            </select>`).join('')}
+        </div>
+      </div>
+      <div class="comp-section">
+        <div class="comp-section-label develop">🎯 가장 낮은 점수를 받은 역량 2가지</div>
+        <div class="comp-grid">
+          ${['low1_name','low2_name'].map((fid,i)=>`
+            <select id="${fid}" onchange="updateComp()">
+              <option value="" disabled selected>역량 ${i+1}</option>
+              ${Object.entries(COMP_GROUPS).map(([g,opts])=>`<optgroup label="${g}">${opts.map(o=>`<option value="${o}">${o}</option>`).join('')}</optgroup>`).join('')}
+            </select>`).join('')}
+        </div>
+      </div>
+      <div id="comp-dup-error"></div>`;
+
+    // 기존 값 복원
+    ['high1_name','high2_name','low1_name','low2_name'].forEach(fid=>{
+      if (answers[fid]) document.getElementById(fid).value = answers[fid];
+    });
+    updateComp();
+  }
+
+  else if (q.type === 'keyword') {
+    const kwList = q.kwClass === 'strength' ? STRENGTH_KWS : WEAK_KWS;
+    const selClass = q.kwClass === 'strength' ? 'strength-sel' : 'weak-sel';
+    const existing = answers[q.id+'_arr'] || [];
+    wrap.innerHTML = `<div class="kw-grid">${kwList.map(kw=>`
+      <div class="kw-chip ${existing.includes(kw)?selClass:''}" onclick="toggleKw('${q.id}','${kw}','${selClass}',${q.max})">${kw}</div>`).join('')}
+    </div><div class="kw-max-hint">최대 ${q.max}개 선택</div>`;
+    btn.disabled = existing.length === 0;
+  }
+
+  else if (q.type === 'derail') {
+    const existing = answers.derail_type || '';
+    wrap.innerHTML = `
+      <select id="derail-sel" onchange="updateDerail()">
+        <option value="" disabled ${!existing?'selected':''}>항목 선택</option>
+        ${DERAIL_OPTIONS.map(o=>`<option value="${o}" ${existing===o?'selected':''}>${o}</option>`).join('')}
+      </select>
+      <div class="derail-hint">💡 동점인 항목이 2개라면, 본인이 더 신경 쓰이는 1개를 직접 선택해주세요.</div>`;
+    btn.disabled = !existing;
+  }
+
+  else if (q.type === 'coc') {
+    const existing = answers.coc_low || '';
+    wrap.innerHTML = `
+      <select id="coc-sel" onchange="updateCoc()">
+        <option value="" disabled ${!existing?'selected':''}>항목 선택</option>
+        ${COC_OPTIONS.map(o=>`<option value="${o}" ${existing===o?'selected':''}>${o}</option>`).join('')}
+      </select>`;
+    btn.disabled = !existing;
+  }
+
+  else if (q.type === 'textarea') {
+    const existing = answers[q.id] || '';
+    wrap.innerHTML = `<textarea id="ta-input" placeholder="${q.ph||''}" onInput="updateTextarea('${q.id}')">${existing}</textarea>`;
+    btn.disabled = q.required && !existing.trim();
+  }
+}
+
+function updateComp() {
+  const h1 = document.getElementById('high1_name')?.value;
+  const h2 = document.getElementById('high2_name')?.value;
+  const l1 = document.getElementById('low1_name')?.value;
+  const l2 = document.getElementById('low2_name')?.value;
+  const errEl = document.getElementById('comp-dup-error');
+  const btn = document.getElementById('btn-next');
+
+  let err = '';
+  if (h1 && h2 && h1===h2) err = '강점 역량 2개가 중복됐어요. 서로 다른 역량을 선택해주세요.';
+  else if (l1 && l2 && l1===l2) err = '개발 역량 2개가 중복됐어요. 서로 다른 역량을 선택해주세요.';
+  else if (h1 && (h1===l1||h1===l2)) err = `'${h1}'은 강점과 개발과제에 동시에 선택할 수 없어요.`;
+  else if (h2 && (h2===l1||h2===l2)) err = `'${h2}'은 강점과 개발과제에 동시에 선택할 수 없어요.`;
+
+  if (errEl) errEl.innerHTML = err ? `<div style="margin-top:10px;padding:10px 14px;background:var(--pink-l);border:1px solid var(--pink);border-radius:10px;font-size:12.5px;color:#a03050;">⚠️ ${err}</div>` : '';
+  btn.disabled = !h1 || !h2 || !l1 || !l2 || !!err;
+
+  if (h1) answers.high1_name = h1;
+  if (h2) answers.high2_name = h2;
+  if (l1) answers.low1_name = l1;
+  if (l2) answers.low2_name = l2;
+}
+
+function toggleKw(qId, kw, selClass, max) {
+  const arr = answers[qId+'_arr'] || [];
+  const idx = arr.indexOf(kw);
+  if (idx > -1) {
+    arr.splice(idx, 1);
+  } else {
+    if (arr.length >= max) { showToast(`최대 ${max}개까지 선택할 수 있어요`); return; }
+    arr.push(kw);
+  }
+  answers[qId+'_arr'] = arr;
+  answers[qId+'_selected'] = arr.join(', ');
+
+  document.querySelectorAll('.kw-chip').forEach(el => {
+    if (el.textContent === kw) el.classList.toggle(selClass, arr.includes(kw));
+  });
+  document.getElementById('btn-next').disabled = arr.length === 0;
+}
+
+function updateDerail() {
+  const v = document.getElementById('derail-sel').value;
+  answers.derail_type = v;
+  document.getElementById('btn-next').disabled = !v;
+}
+
+function updateCoc() {
+  const v = document.getElementById('coc-sel').value;
+  answers.coc_low = v;
+  document.getElementById('btn-next').disabled = !v;
+}
+
+function updateTextarea(qId) {
+  const v = document.getElementById('ta-input').value;
+  answers[qId] = v;
+  const q = QUESTIONS.find(x=>x.id===qId);
+  document.getElementById('btn-next').disabled = q.required && !v.trim();
+}
+
+function submitCurrent() {
+  const q = QUESTIONS[currentIdx];
+  answers[q.id] = true;
+  done.push(q.id);
+  currentIdx++;
+  updateProgress();
+  renderDone();
+  renderActive();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function skipCurrent() {
+  currentIdx++;
+  renderActive();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function goNext() {
+  // STEP 2로 이동
+  alert('STEP 2로 이동합니다!\n(실제 앱에서는 AI 분석 화면으로 연결됩니다)\n\n수집된 데이터:\n'+JSON.stringify({
+    high1: answers.high1_name,
+    high2: answers.high2_name,
+    low1: answers.low1_name,
+    low2: answers.low2_name,
+    strength_kw: answers.strength_kw_arr,
+    weak_kw: answers.weak_kw_arr,
+    derail: answers.derail_type,
+    coc: answers.coc_low,
+    boss: answers.boss_improve,
+    gallup: answers.gallup,
+    ideal: answers.ideal_leader
+  }, null, 2));
+}
+
+// 초기 렌더
+updateProgress();
+renderDone();
+renderActive();
+</script>
+</body>
+</html>
