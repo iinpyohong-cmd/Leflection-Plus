@@ -436,8 +436,8 @@ function skipCurrent() {
 }
 
 function goNext() {
-  // STEP 2로 이동
-  alert('STEP 2로 이동합니다!\n(실제 앱에서는 AI 분석 화면으로 연결됩니다)\n\n수집된 데이터:\n'+JSON.stringify({
+  // STEP 1 입력 데이터를 STEP 2로 전달 (localStorage 사용)
+  const step1Data = {
     high1: answers.high1_name,
     high2: answers.high2_name,
     low1: answers.low1_name,
@@ -448,8 +448,11 @@ function goNext() {
     coc: answers.coc_low,
     boss: answers.boss_improve,
     gallup: answers.gallup,
-    ideal: answers.ideal_leader
-  }, null, 2));
+    ideal: answers.ideal_leader,
+    saved_at: new Date().toISOString()
+  };
+  localStorage.setItem('rp_step1_data', JSON.stringify(step1Data));
+  location.href = 'step2.html';
 }
 
 // 초기 렌더
