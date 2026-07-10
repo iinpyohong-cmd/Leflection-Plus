@@ -420,7 +420,7 @@ function updateTextarea(qId) {
 
 function submitCurrent() {
   const q = QUESTIONS[currentIdx];
-  answers[q.id] = true;
+  if (answers[q.id] === undefined) answers[q.id] = true;
   done.push(q.id);
   currentIdx++;
   updateProgress();
