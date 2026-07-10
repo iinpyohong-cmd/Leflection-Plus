@@ -101,6 +101,15 @@ const CARDS = [
     text:"의사결정을 미루게 되는 순간, 그 뒤에 있는 감정은 무엇인가요?" },
 ];
 
+// STEP 1에서 전달된 데이터 읽기
+const step1Raw = localStorage.getItem('rp_step1_data');
+const step1Data = step1Raw ? JSON.parse(step1Raw) : null;
+if (!step1Data) {
+  alert('STEP 1 데이터가 없습니다. STEP 1부터 다시 진행해주세요.');
+  location.href = 'step1.html';
+}
+console.log('STEP 1 데이터 수신:', step1Data);
+
 let revealed = 0;
 
 function renderDots(lit) {
